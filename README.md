@@ -9,12 +9,12 @@ Point it at a video, pick a person (or let it find everything that moves), and i
 
 <p align="center">
   <a href="https://github.com/ECU-ONLY-ONE/behind-motion/actions/workflows/ci.yml"><img src="https://github.com/ECU-ONLY-ONE/behind-motion/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/python-3.9%2B-007AFF?logo=python&logoColor=white" alt="Python 3.9+">
-  <img src="https://img.shields.io/badge/OpenCV-contrib-5856D6?logo=opencv&logoColor=white" alt="OpenCV">
-  <img src="https://img.shields.io/badge/Flask-web%20app-1D1D1F?logo=flask&logoColor=white" alt="Flask">
-  <img src="https://img.shields.io/badge/GPU-not%20needed-34C759" alt="No GPU needed">
-  <img src="https://img.shields.io/badge/ETH%2FUCY%20ADE-0.525%20m-30B0C7" alt="ETH/UCY ADE 0.525 m">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6E6E73" alt="MIT license"></a>
+  <img src="docs/badges/python.svg" alt="Python 3.10+">
+  <img src="docs/badges/opencv.svg" alt="OpenCV contrib">
+  <img src="docs/badges/flask.svg" alt="Flask web app">
+  <img src="docs/badges/gpu.svg" alt="No GPU needed">
+  <img src="docs/badges/ethucy.svg" alt="ETH/UCY ADE 0.525 m">
+  <a href="LICENSE"><img src="docs/badges/license.svg" alt="MIT license"></a>
 </p>
 
 <p align="center">
@@ -51,7 +51,7 @@ This is a prototype we built for our Report Writing course (Option B, original p
 
 ## Quick start
 
-You need Python 3.9 or newer. That's it.
+You need Python 3.10 or newer. That's it.
 
 ```bash
 git clone https://github.com/ECU-ONLY-ONE/behind-motion.git
