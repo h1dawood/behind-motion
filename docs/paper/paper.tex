@@ -1,0 +1,353 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+
+% ---- change this to the team's real repository link before submitting ----
+\newcommand{\repourl}{\url{https://github.com/ECU-ONLY-ONE/behind-motion}}
+
+\begin{document}
+
+\title{Behind Motion: Self-Calibrating Multi-Hypothesis\\Trajectory Prediction for Everyday Video}
+
+\author{
+\IEEEauthorblockN{Team ECU ONLY ONE}
+\IEEEauthorblockA{Faculty of Computers and Information Technology, Egyptian Chinese University, Cairo, Egypt}
+\and
+\IEEEauthorblockN{Dawood (Team Leader) -- 692500787\\
+Aya Hany (Co-leader) -- 692501235\\
+Abdelrahman Mahmoud Abdelmoneim -- 692500819}
+\and
+\IEEEauthorblockN{Yousef Mohamed -- 692501301\\
+Nourhan Maher Mohamed -- 692501178\\
+Shahd Tamer Maher -- 692501247}
+}
+
+\maketitle
+
+\begin{abstract}
+Predicting where a moving person or object will go next is useful for safety cameras, robots and sports analysis. Many recent predictors are deep generative networks that need GPUs, training data and fixed cameras, and most give no sign of how much a forecast can be trusted. We present Behind Motion, a lightweight, training-free system that predicts the future path of any object in an ordinary video and runs on a normal laptop CPU. Each object is described by four competing motion hypotheses (straight, turning, slowing and following a learned scene flow). The system scores every hypothesis by predicting the object's own recent past (a self back-test), converts the scores into probabilities, fuses them into one path, and draws a confidence cone whose width grows with the horizon. Four further components make the prototype practical: camera-motion compensation (Steady Frame), a causal scene-flow prior (Motion Memory), live self-evaluation of every forecast (Truth Check) and identity guarding with prediction-based coasting during occlusions. On the ETH/UCY benchmark (34,161 test windows), Behind Motion reaches an average ADE/FDE of 0.525/1.13 m against 0.534/1.15 m for the strong constant-velocity baseline, needs 0.66 ms per prediction, and its cone contains 62--66\% of true positions at every horizon. On a real pedestrian video it reduces the one-second error from 33.7 to 26.1 pixels, and under a simulated camera pan Steady Frame lowers the error from 45.1 to 24.3 pixels, matching a fixed camera.
+\end{abstract}
+
+\begin{IEEEkeywords}
+trajectory prediction, object tracking, uncertainty estimation, multi-hypothesis fusion, camera motion compensation, computer vision
+\end{IEEEkeywords}
+
+% ======================================================================
+\section{Introduction}
+People constantly guess where others are going: a driver slows down because a pedestrian looks ready to cross, and a goalkeeper moves before the ball is kicked. Giving software the same ability is the goal of \emph{trajectory prediction}, an active research area for autonomous driving, service robots and video surveillance \cite{rudenko2020}. The task is hard because motion is uncertain: the same person may keep walking, turn, or stop, and a single predicted line hides this uncertainty.
+
+Recent work has moved towards large deep models, from Social LSTM \cite{alahi2016} and Social GAN \cite{gupta2018} to graph networks \cite{mohamed2020}, transformers \cite{yuan2021} and diffusion models \cite{gu2022,mao2023,bae2024}. These models achieve strong benchmark scores, but they need training data, usually a GPU, and positions that are already given in world coordinates. At the same time, Schöller \emph{et al.} \cite{scholler2020} showed that a simple constant-velocity model can match many neural predictors on the standard ETH/UCY benchmark. This raises a practical question for a student or a small team: can a system that needs no training still be accurate, honest about its uncertainty, and usable on ordinary video, including video from a moving phone?
+
+This paper answers that question with \textbf{Behind Motion}, a working prototype built during this term. Our objectives were (i) to predict the direction of any object a user selects, or of all moving objects, in a real video; (ii) to show several possible futures with probabilities instead of a single line; (iii) to tell the user how reliable each forecast is; and (iv) to run on any computer without a GPU. The main contributions are:
+\begin{itemize}
+\item A training-free \emph{multi-hypothesis predictor} whose hypothesis probabilities come from a self back-test on the object's own recent history, giving an interpretable \emph{Intent Fan} and a \emph{Confidence Cone}.
+\item \emph{Motion Memory}, a causal scene-flow prior learned online from objects seen earlier in the same video, used as a fourth hypothesis.
+\item \emph{Steady Frame} camera compensation, and \emph{Truth Check}, which scores every forecast one second later so the user sees live accuracy.
+\item An identity guard with \emph{Occlusion Coasting} for user-selected objects.
+\item An evaluation on 34,161 ETH/UCY windows, a real pedestrian video and a controlled moving-camera test, plus an open web interface and code (\repourl).
+\end{itemize}
+
+The rest of the paper is organised as follows. Section~\ref{sec:related} reviews related work. Section~\ref{sec:method} describes the method, Section~\ref{sec:impl} the implementation, and Section~\ref{sec:results} the results. Section~\ref{sec:limits} discusses limitations and future work, and Section~\ref{sec:conc} concludes.
+
+% ======================================================================
+\section{Related Work}\label{sec:related}
+\textbf{Physics-based prediction.} The oldest family of predictors extrapolates kinematic models. The Kalman filter \cite{kalman1960} estimates the state of a linear system from noisy measurements, and the Interacting Multiple Model (IMM) algorithm \cite{blom1988} runs several motion models in parallel and switches between them with Markov probabilities. The social force model \cite{helbing1995} adds attraction and repulsion between pedestrians. Our predictor shares the multiple-model idea of IMM, but instead of a hand-tuned transition matrix it weights each model by how well it would have predicted the object's own last second, which needs no parameter fitting per scene.
+
+\textbf{Learning-based prediction.} Social LSTM \cite{alahi2016} pooled hidden states of neighbouring pedestrians, and Social GAN \cite{gupta2018} produced several samples with an adversarial loss. Social-STGCNN \cite{mohamed2020} modelled interactions as a spatio-temporal graph, and Trajectron++ \cite{salzmann2020} added dynamics and maps in a graph-structured recurrent model. AgentFormer \cite{yuan2021} jointly attends over time and agents. Diffusion models such as MID \cite{gu2022}, LED \cite{mao2023} and SingularTrajectory \cite{bae2024} generate diverse futures by denoising. Kothari \emph{et al.} \cite{kothari2021} analysed interaction modules and introduced the TrajNet++ benchmark. These methods are more accurate in crowded scenes, but they require training, typically report the best of 20 samples, and do not explain their output. Behind Motion targets a different point in the design space: no training, a few named and interpretable hypotheses with probabilities, and an explicit uncertainty region.
+
+\textbf{Baselines and benchmarks.} The ETH \cite{pellegrini2009} and UCY \cite{lerner2007} datasets are the standard pedestrian benchmark. Schöller \emph{et al.} \cite{scholler2020} found that a constant-velocity model is competitive with neural networks there, which makes it the fair baseline for a training-free method. Rudenko \emph{et al.} \cite{rudenko2020} survey the field and note that uncertainty and real-world robustness remain open problems.
+
+\textbf{Tracking and camera motion.} Predictors need tracks. CSRT, the discriminative correlation filter with channel and spatial reliability \cite{lukezic2018}, follows a single user-selected object. For automatic detection of moving objects, adaptive Gaussian mixture background subtraction \cite{zivkovic2004} is fast and needs no training. SORT \cite{bewley2016} showed that simple motion-based association is effective for multi-object tracking. To separate object motion from camera motion we rely on corner features \cite{shi1994}, pyramidal Lucas--Kanade optical flow \cite{lucas1981} and RANSAC \cite{fischler1981}, all available in OpenCV \cite{bradski2000}.
+
+\textbf{How our work differs.} To our knowledge, the combination of (a) self back-tested hypothesis probabilities, (b) a causal scene-flow hypothesis learned online, (c) camera compensation of the stored history, and (d) live self-evaluation, in one tool that works on raw video without training, has not been presented in the works above. We do not claim higher accuracy than trained models; our claim is a useful, transparent and lightweight system with measured, honest behaviour.
+
+% ======================================================================
+\section{Proposed Methodology and System Design}\label{sec:method}
+\subsection{Architecture}
+Fig.~\ref{fig:arch} shows the pipeline. Frames are read from any video file and resized to at most 960 pixels wide. Steady Frame estimates camera motion between consecutive frames. Objects are tracked either automatically or from user-drawn boxes. For each object, the prediction engine produces hypotheses, probabilities, a fused path and a cone. Truth Check later scores each prediction, and the results are stored as JSON and drawn by the web interface.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_architecture.png}
+\caption{Behind Motion architecture. Steps 1--3 turn video into object histories in the coordinates of the current frame; step 4 predicts; step 5 checks predictions against what happened; step 6 presents the results.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Motion estimation}
+Let an object's history be positions $\mathbf{p}_i$ at times $t_i$, with $t_n$ the present. Within a window of $W=0.8$\,s we fit a weighted least-squares line with recency weights $w_i=\exp((t_i-t_n)/W)$. Its slope is the velocity $\mathbf{v}$, and the denoised current position $\mathbf{p}_0$ is the average of the fitted value and the last observation. The turn rate $\omega$ is the slope of a line fitted to the unwrapped heading angles of the step velocities, clipped to $\pm1.2$\,rad/s, and the speed change $a$ is the slope of the step speeds.
+
+\subsection{Four hypotheses}
+For a future time $\tau$ the hypotheses are, in closed form:
+\begin{align}
+\textit{Straight:}\;& \hat{\mathbf{p}}(\tau)=\mathbf{p}_0+\tau\mathbf{v},\\
+\textit{Turning:}\;& \hat{\mathbf{p}}(\tau)=\mathbf{p}_0+\frac{s}{\omega}\begin{bmatrix}\sin(\theta+\omega\tau)-\sin\theta\\ -\cos(\theta+\omega\tau)+\cos\theta\end{bmatrix},\\
+\textit{Slowing:}\;& \hat{\mathbf{p}}(\tau)=\mathbf{p}_0+T\left(1-e^{-\tau/T}\right)\mathbf{v},
+\end{align}
+where $s=\|\mathbf{v}\|$, $\theta$ is the heading and $T=1.2$\,s. The fourth hypothesis, \textit{Memory}, integrates the path step by step, bending the velocity towards the Motion Memory flow $\mathbf{f}(\mathbf{p})$ at each point: $\mathbf{v}\leftarrow(1-\beta c)\mathbf{v}+\beta c\, s\,\mathbf{f}/\|\mathbf{f}\|$, with the speed kept at $s$, a gain $\beta=0.15$ and a confidence $c\in[0,1]$ that grows with the number of observations in the cell.
+
+\subsection{Self back-test and fusion}
+The key idea is that an object's immediate past is free labelled data. For lags $L\in\{0.8, 1.2\}$\,s we cut the history at $t_n-L$, run every hypothesis from that point and measure its mean error $e_h$ against what the object actually did. The probability of hypothesis $h$ is
+\begin{equation}
+P(h)\propto \pi_h \exp\!\left(-\left(\frac{e_h}{\sigma}\right)^2\right),\quad \sigma=\gamma\max\left(\mathrm{median}_h\, e_h,\ \epsilon\right),
+\end{equation}
+where $\pi_h$ is a small prior (0.45, 0.25, 0.15, 0.20) and $\gamma=2$ a temperature. In video, probabilities are smoothed over time by blending 40\% of the previous frame's values. The fused path is $\bar{\mathbf{p}}(\tau)=\sum_h P(h)\hat{\mathbf{p}}_h(\tau)$. The cone radius combines the spread of the hypotheses with the back-test error rate $r$ (error per second of the straight model):
+\begin{equation}
+R(\tau)=\sqrt{R_0^2+(r\tau)^2+\sum_h P(h)\,\|\hat{\mathbf{p}}_h(\tau)-\bar{\mathbf{p}}(\tau)\|^2}.
+\end{equation}
+The most likely hypothesis, the turn rate and the speed change give a plain-language intent label such as ``Turning left'', ``Slowing down'' or ``Standing still''. Algorithm~\ref{alg:bm} summarises one prediction.
+
+\begin{algorithm}[t]
+\caption{One Behind Motion prediction}\label{alg:bm}
+\begin{algorithmic}[1]
+\Require history $\{(t_i,\mathbf{p}_i)\}$, horizon $H$, Motion Memory $M$
+\State fit $\mathbf{p}_0,\mathbf{v},\omega,a$ on the recent window
+\State roll out $\hat{\mathbf{p}}_h(\tau)$ for each hypothesis $h$, $\tau\le H$
+\For{each lag $L$}
+  \State cut history at $t_n-L$; roll out every $h$; store error $e_h$
+\EndFor
+\State $P(h)\gets$ softmax of $\log\pi_h-(e_h/\sigma)^2$
+\State $\bar{\mathbf{p}}\gets\sum_h P(h)\hat{\mathbf{p}}_h$; compute $R(\tau)$; choose intent
+\State \Return $\bar{\mathbf{p}}, \{\hat{\mathbf{p}}_h, P(h)\}, R$, intent
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Motion Memory}
+Motion Memory is a grid (cell size 1/28 of the frame diagonal in video, 0.4\,m on ETH/UCY) that stores the running mean velocity of every object that passed through each cell. It is filled online and is therefore causal: a prediction at time $t$ only uses velocities observed up to $t$. A query averages the 3$\times$3 neighbourhood, weighted by counts, and returns nothing when fewer than four observations exist.
+
+\subsection{Steady Frame}
+When the camera moves, an object's stored history no longer lines up with the current image. For each new frame we detect up to 300 Shi--Tomasi corners \cite{shi1994} on the previous frame, with tracked objects masked out, follow them with pyramidal Lucas--Kanade flow \cite{lucas1981}, and fit a similarity transform $A_t$ with RANSAC \cite{fischler1981}. Shifts below 0.35\,px are ignored so that a still camera stays still. All stored history points are then mapped with $A_t$, so prediction always happens in the coordinates of the frame being shown.
+
+\subsection{Tracking, identity guard and Occlusion Coasting}
+In \emph{automatic} mode, MOG2 background subtraction \cite{zivkovic2004} produces foreground blobs; shadows are removed, blobs are cleaned with morphology, and detections are linked by greedy IoU and centre-distance matching, similar in spirit to SORT \cite{bewley2016}. In \emph{select} mode, each user box is followed by CSRT \cite{lukezic2018}. Correlation trackers can jump to another person when two people cross. We therefore check every new box against where the object should be, given its velocity 0.5\,s earlier; a deviation larger than 0.75 box widths, or two tracks sharing the same box, marks the less consistent track as untrusted. Its recent history is discarded, and the object \emph{coasts} along its last trusted velocity while the interface shows a dashed box labelled ``Hidden, estimating''. During coasting, a stored grey template and a hue--saturation histogram are searched around the coasted position, and a confident match restarts the tracker. A coasting object is dropped after 2.5\,s or when it leaves the frame.
+
+\subsection{Truth Check}
+Every prediction schedules a check one second later. When that frame arrives, the fused prediction (moved by any camera motion in between) is compared with the observed position, and the system records the error, whether the point fell inside the cone, and the error of a constant-velocity guess made at the same moment. These running statistics are shown per object and per scene, so users can see live how far to trust the forecasts.
+
+% ======================================================================
+\section{Implementation}\label{sec:impl}
+Behind Motion is written in Python 3 with NumPy and OpenCV (contrib build for CSRT, with automatic fallback to KCF or MIL). The predictor has no learned weights; its six settings (window, temperature, slowing prior, back-test lags, memory cell size and gain) were chosen by a small grid search on the ETH/UCY \emph{validation} files only, and the test scenes were used once for reporting.
+
+The back end is a Flask server. An uploaded video is decoded into JPEG frames in a background thread; the analysis also runs in a background thread and reports progress. The output is one JSON record per frame containing, for each object, its box, trail, fused path up to 4\,s at 0.2\,s steps, the four hypothesis paths and probabilities, cone radii, speed, heading, turn rate, intent and Truth Check statistics. Because the interface draws everything from this record, the user can change the look-ahead time or switch layers on and off instantly without running the analysis again. An export function renders the overlays into an MP4 file, and a command-line tool processes videos without a browser.
+
+The front end is plain HTML, CSS and JavaScript with no external libraries (Fig.~\ref{fig:ui}). It has a light mode (pure white) and a dark mode (black and greys), a segmented control for automatic or selected tracking, drag-to-select boxes, a frame-accurate player, layer switches, and an inspector with speed, a heading compass, Intent Fan probability bars and a Truth Check ring. Fig.~\ref{fig:overlay} shows the overlays on a real video. The project contains about 2,700 lines of Python, HTML, CSS and JavaScript, with unit tests and continuous integration, and runs with \texttt{pip install -r requirements.txt} followed by \texttt{python run.py}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.88\textwidth]{fig_interface.png}
+\caption{The Behind Motion web interface (light mode) after analysing the pedestrian video. Left: video and settings. Centre: the frame with overlays. Right: the inspector for the selected person, showing intent, speed, heading, Intent Fan probabilities and Truth Check accuracy.}
+\label{fig:ui}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_overlay.jpg}
+\caption{Overlays on a frame of the OpenCV pedestrian video: white trails (past), blue fused path with arrow, shaded Confidence Cone, dashed Intent Fan hypotheses, dashed Future Ghost box at 2\,s, and intent labels.}
+\label{fig:overlay}
+\end{figure}
+
+% ======================================================================
+\section{Results and Discussion}\label{sec:results}
+All experiments ran on a 2-core Intel Xeon CPU at 2.3\,GHz without a GPU. The scripts that produce every number below are included in the repository.
+
+\subsection{ETH/UCY benchmark}
+We used the five standard test scenes \cite{pellegrini2009,lerner2007} with the usual protocol: 8 observed positions (3.2\,s) and 12 predicted positions (4.8\,s) at 2.5\,Hz, every complete 20-step window of every pedestrian, giving 34,161 windows. We report the average displacement error (ADE) and final displacement error (FDE) in metres. Table~\ref{tab:eth} lists the results.
+
+\begin{table*}[t]
+\centering
+\caption{ETH/UCY results, ADE / FDE in metres (lower is better). Single deterministic prediction per window.}
+\label{tab:eth}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Method & ETH & HOTEL & UNIV & ZARA1 & ZARA2 & Average \\
+\midrule
+Constant velocity (CV) \cite{scholler2020} & 1.075 / 2.28 & 0.319 / 0.61 & 0.524 / 1.17 & 0.427 / 0.95 & 0.324 / 0.72 & 0.534 / 1.15 \\
+Straight hypothesis only & 1.036 / 2.22 & 0.271 / 0.52 & 0.550 / 1.20 & 0.448 / 0.98 & 0.340 / 0.74 & 0.529 / 1.13 \\
+Turning hypothesis only & 1.251 / 2.70 & 0.494 / 1.10 & 0.661 / 1.52 & 0.613 / 1.47 & 0.431 / 1.04 & 0.690 / 1.57 \\
+Slowing hypothesis only & 1.502 / 2.95 & 0.746 / 1.57 & 0.906 / 1.92 & 1.607 / 3.50 & 0.893 / 1.93 & 1.131 / 2.37 \\
+Behind Motion, fusion & 0.981 / 2.05 & 0.314 / 0.64 & 0.534 / 1.17 & 0.474 / 1.06 & 0.343 / 0.77 & 0.529 / 1.14 \\
+Behind Motion, fusion + Memory & 0.980 / 2.05 & 0.298 / 0.60 & 0.534 / 1.16 & 0.473 / 1.06 & 0.339 / 0.76 & \textbf{0.525 / 1.13} \\
+\midrule
+Oracle: best of the 4 hypotheses$^\dagger$ & 0.677 / 1.35 & 0.190 / 0.34 & 0.412 / 0.89 & 0.364 / 0.79 & 0.249 / 0.54 & 0.378 / 0.78 \\
+\bottomrule
+\multicolumn{7}{l}{\footnotesize $^\dagger$Not a fair predictor: it picks, after the fact, the hypothesis closest to the truth.}\\
+\multicolumn{7}{l}{\footnotesize It shows how much better a perfect choice among our four futures would be.}
+\end{tabular}
+\end{table*}
+
+Behind Motion with Motion Memory gives the lowest average error of the single-prediction methods, 0.525/1.13\,m against 0.534/1.15\,m for the constant-velocity model, about 1.7\% lower ADE. The gain is clear on ETH (8.8\% lower ADE) and HOTEL (6.6\%), where people walk in long smooth paths that the weighted fit denoises well, but it is negative on ZARA1 and ZARA2, where many pedestrians stand, start and stop in groups and the last-step velocity is already a good estimate. These modest numbers agree with the finding of \cite{scholler2020} that constant velocity is hard to beat without learning. Motion Memory adds a small but consistent gain (from 0.529 to 0.525 average ADE, largest on HOTEL). The single hypotheses \emph{Turning} and \emph{Slowing} are much worse on their own, yet the oracle row shows that, if the best of the four were chosen correctly, ADE would fall to 0.378\,m. This gap is the main motivation for showing the Intent Fan to the user rather than only one line: the right future is often among the alternatives. It also shows clear room for a better selector in future work. Note that oracle and best-of-20 numbers reported by generative models are not comparable with single-prediction results.
+
+Fig.~\ref{fig:eth} compares ADE per scene, and Fig.~\ref{fig:horizon} shows error and cone coverage against the horizon. The error grows from about 0.05\,m at 0.4\,s to 1.13\,m at 4.8\,s. The cone contains between 62\% and 66\% of the true positions at every step. The cone was not fitted to a coverage target, so its main strength is that its coverage stays almost constant as the horizon grows; a user can therefore read it in the same way at 1\,s and at 4\,s. One prediction takes 0.66\,ms on average, so more than 1,000 objects can be predicted per second on one CPU core.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_ethucy.png}
+\caption{ADE per ETH/UCY scene for the constant-velocity baseline and Behind Motion (fusion + Memory).}
+\label{fig:eth}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_horizon.png}
+\caption{Left: mean error against prediction horizon. Right: share of true positions that fall inside the Confidence Cone at each horizon.}
+\label{fig:horizon}
+\end{figure}
+
+\subsection{Real video with a fixed camera}
+We ran the full pipeline in automatic mode on the OpenCV pedestrian sequence \texttt{vtest.avi} \cite{bradski2000} (795 frames, 768$\times$576, 10\,fps), in which people walk across a campus courtyard. Table~\ref{tab:video} summarises Truth Check over 33 tracked objects and 2,989 one-second checks. The fused prediction misses the true position by 26.1\,px on average, against 33.7\,px for a constant-velocity guess from the last 0.2\,s, a 22.6\% reduction. This gain is much larger than on ETH/UCY because positions from a real tracker are noisy, and the weighted fit and the back-test fusion are robust to that noise while a last-step velocity is not. The cone contained 55\% of the true positions, lower than on ETH/UCY because tracker jitter adds error that the back-test only partly sees. The whole pipeline, including background subtraction, tracking and prediction, processed 49 frames per second.
+
+\begin{table}[t]
+\centering
+\caption{Truth Check on the real pedestrian video (1\,s horizon)}
+\label{tab:video}
+\begin{tabular}{lr}
+\toprule
+Measure & Value \\
+\midrule
+Objects tracked / checks made & 33 / 2,989 \\
+Mean error, Behind Motion & 26.1 px \\
+Mean error, constant velocity & 33.7 px \\
+True position inside cone & 55.3\% \\
+Processing speed (whole pipeline) & 49.2 fps \\
+Time per prediction & 1.04 ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Moving camera}
+To measure Steady Frame with a known ground truth, we cropped a 640$\times$480 window from the same video while moving the window in a slow pan (up to $\pm58$\,px horizontally and $\pm36$\,px vertically) plus random shake ($\sigma=1.5$\,px). The camera therefore moved 4.5\,px per frame on average, and the true motion of every person is known. For each of 2,555 (1\,s) and 2,351 (2\,s) cases we predicted with and without compensation and measured the error against the person's true future position expressed in the coordinates of the frame where the prediction was made. Fig.~\ref{fig:steady} shows the result. Without compensation, camera motion is mistaken for object motion and the error almost doubles (45.1\,px at 1\,s). With Steady Frame the error falls to 24.3\,px at 1\,s and 52.8\,px at 2\,s, the same as with a fixed camera (24.3 and 52.9\,px). The estimated camera shift differed from the true shift by only 0.03\,px per frame.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_steady.png}
+\caption{Prediction error with a moving camera, with and without Steady Frame, compared with the fixed-camera reference.}
+\label{fig:steady}
+\end{figure}
+
+\subsection{Discussion}
+Three findings stand out. First, a training-free predictor can match or slightly exceed the strong constant-velocity baseline on the standard benchmark and clearly beat it on noisy real tracks, at well under a millisecond per object. Second, the multi-hypothesis view carries real information: the best of four simple futures is 28\% more accurate than any single prediction, which supports presenting alternatives with probabilities to the user. Third, camera compensation is essential for handheld video; without it the forecasts are almost twice as wrong. Truth Check turns these properties into numbers that a user can see while watching the video.
+
+% ======================================================================
+\section{Limitations and Future Work}\label{sec:limits}
+\textbf{Interactions.} The predictor treats each object separately and does not model avoidance between people, which is why trained social models do better in dense scenes such as ZARA \cite{gupta2018,yuan2021}. A light social-force term \cite{helbing1995} could be added as a fifth hypothesis.
+\textbf{Selector.} The oracle gap (0.378 vs 0.525\,m) shows that the back-test choice is far from perfect. A small learned selector trained on back-test features could close part of this gap while keeping the system interpretable.
+\textbf{Tracking.} Automatic mode uses background subtraction, which needs a mostly static camera and merges people who walk close together. With a moving camera only select mode is reliable. Occlusion Coasting reduces identity switches at crossings but does not remove them; in dense crowds a correlation tracker can still follow the wrong person. A modern detector with re-identification features would help.
+\textbf{Units and calibration.} Video predictions are in pixels, so perspective makes far objects look slower. A ground-plane homography would give metres and better turn estimates. The cone covers about 55--66\% of true positions; a calibrated scale factor could target a chosen level such as 90\%.
+\textbf{Evaluation.} Our video results come from one public sequence. Testing on more scenes, including vehicles, sports and our own recordings, is planned.
+
+% ======================================================================
+\section{Conclusion}\label{sec:conc}
+We presented Behind Motion, a training-free system that predicts where objects in ordinary video will go, shows several possible futures with probabilities and a confidence cone, compensates for camera motion, and checks its own forecasts while it runs. On ETH/UCY it slightly improves on the strong constant-velocity baseline, on a real video it reduces the one-second error by 22.6\%, and with a moving camera it keeps the accuracy of a fixed camera. It runs on an ordinary CPU through a simple web interface. The project shows that careful use of an object's own recent past can make a simple predictor more useful and more honest, and it provides a base for adding social interaction and learned components in the future.
+
+\section*{AI Usage Statement}
+% Edit this statement so that it describes exactly how your team used AI tools.
+% The course rules allow AI only for grammar and language; describe any other use honestly.
+The team used an AI assistant (Claude, Anthropic) during this project. [Team: describe here, accurately and specifically, which parts it was used for, for example language and grammar checking, code assistance, or drafting, and confirm which parts the team wrote and verified itself.]
+
+% ======================================================================
+\begin{thebibliography}{99}
+
+\bibitem{rudenko2020}
+A. Rudenko, L. Palmieri, M. Herman, K. M. Kitani, D. M. Gavrila, and K. O. Arras, ``Human motion trajectory prediction: A survey,'' \emph{Int. J. Robot. Res.}, vol.~39, no.~8, pp.~895--935, 2020.
+
+\bibitem{alahi2016}
+A. Alahi, K. Goel, V. Ramanathan, A. Robicquet, L. Fei-Fei, and S. Savarese, ``Social LSTM: Human trajectory prediction in crowded spaces,'' in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2016, pp.~961--971.
+
+\bibitem{gupta2018}
+A. Gupta, J. Johnson, L. Fei-Fei, S. Savarese, and A. Alahi, ``Social GAN: Socially acceptable trajectories with generative adversarial networks,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2018, pp.~2255--2264.
+
+\bibitem{mohamed2020}
+A. Mohamed, K. Qian, M. Elhoseiny, and C. Claudel, ``Social-STGCNN: A social spatio-temporal graph convolutional neural network for human trajectory prediction,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2020, pp.~14424--14432.
+
+\bibitem{yuan2021}
+Y. Yuan, X. Weng, Y. Ou, and K. Kitani, ``AgentFormer: Agent-aware transformers for socio-temporal multi-agent forecasting,'' in \emph{Proc. IEEE/CVF Int. Conf. Comput. Vis. (ICCV)}, 2021, doi: 10.1109/ICCV48922.2021.00967.
+
+\bibitem{gu2022}
+T. Gu, G. Chen, J. Li, C. Lin, Y. Rao, J. Zhou, and J. Lu, ``Stochastic trajectory prediction via motion indeterminacy diffusion,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022, doi: 10.1109/CVPR52688.2022.01660.
+
+\bibitem{mao2023}
+W. Mao, C. Xu, Q. Zhu, S. Chen, and Y. Wang, ``Leapfrog diffusion model for stochastic trajectory prediction,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2023, pp.~5517--5526.
+
+\bibitem{bae2024}
+I. Bae, Y.-J. Park, and H.-G. Jeon, ``SingularTrajectory: Universal trajectory predictor using diffusion model,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2024, pp.~17890--17901.
+
+\bibitem{scholler2020}
+C. Schöller, V. Aravantinos, F. Lay, and A. Knoll, ``What the constant velocity model can teach us about pedestrian motion prediction,'' \emph{IEEE Robot. Autom. Lett.}, vol.~5, no.~2, pp.~1695--1702, 2020.
+
+\bibitem{kalman1960}
+R. E. Kalman, ``A new approach to linear filtering and prediction problems,'' \emph{J. Basic Eng.}, vol.~82, no.~1, pp.~35--45, 1960.
+
+\bibitem{blom1988}
+H. A. P. Blom and Y. Bar-Shalom, ``The interacting multiple model algorithm for systems with Markovian switching coefficients,'' \emph{IEEE Trans. Autom. Control}, vol.~33, no.~8, pp.~780--783, 1988.
+
+\bibitem{helbing1995}
+D. Helbing and P. Molnár, ``Social force model for pedestrian dynamics,'' \emph{Phys. Rev. E}, vol.~51, no.~5, pp.~4282--4286, 1995.
+
+\bibitem{salzmann2020}
+T. Salzmann, B. Ivanovic, P. Chakravarty, and M. Pavone, ``Trajectron++: Dynamically-feasible trajectory forecasting with heterogeneous data,'' in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2020, doi: 10.1007/978-3-030-58523-5\_40.
+
+\bibitem{kothari2021}
+P. Kothari, S. Kreiss, and A. Alahi, ``Human trajectory forecasting in crowds: A deep learning perspective,'' \emph{IEEE Trans. Intell. Transp. Syst.}, 2021, doi: 10.1109/TITS.2021.3069362.
+
+\bibitem{pellegrini2009}
+S. Pellegrini, A. Ess, K. Schindler, and L. Van Gool, ``You'll never walk alone: Modeling social behavior for multi-target tracking,'' in \emph{Proc. IEEE Int. Conf. Comput. Vis. (ICCV)}, 2009, pp.~261--268.
+
+\bibitem{lerner2007}
+A. Lerner, Y. Chrysanthou, and D. Lischinski, ``Crowds by example,'' \emph{Comput. Graph. Forum}, vol.~26, no.~3, pp.~655--664, 2007.
+
+\bibitem{lukezic2018}
+A. Lukežič, T. Vojíř, L. Čehovin Zajc, J. Matas, and M. Kristan, ``Discriminative correlation filter tracker with channel and spatial reliability,'' \emph{Int. J. Comput. Vis.}, vol.~126, no.~7, pp.~671--688, 2018.
+
+\bibitem{zivkovic2004}
+Z. Zivkovic, ``Improved adaptive Gaussian mixture model for background subtraction,'' in \emph{Proc. 17th Int. Conf. Pattern Recognit. (ICPR)}, vol.~2, 2004, pp.~28--31.
+
+\bibitem{bewley2016}
+A. Bewley, Z. Ge, L. Ott, F. Ramos, and B. Upcroft, ``Simple online and realtime tracking,'' in \emph{Proc. IEEE Int. Conf. Image Process. (ICIP)}, 2016, pp.~3464--3468.
+
+\bibitem{shi1994}
+J. Shi and C. Tomasi, ``Good features to track,'' in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 1994, pp.~593--600.
+
+\bibitem{lucas1981}
+B. D. Lucas and T. Kanade, ``An iterative image registration technique with an application to stereo vision,'' in \emph{Proc. 7th Int. Joint Conf. Artif. Intell. (IJCAI)}, 1981, pp.~674--679.
+
+\bibitem{fischler1981}
+M. A. Fischler and R. C. Bolles, ``Random sample consensus: A paradigm for model fitting with applications to image analysis and automated cartography,'' \emph{Commun. ACM}, vol.~24, no.~6, pp.~381--395, 1981.
+
+\bibitem{bradski2000}
+G. Bradski, ``The OpenCV library,'' \emph{Dr. Dobb's J. Softw. Tools}, vol.~25, no.~11, pp.~120--125, 2000.
+
+\end{thebibliography}
+
+% ======================================================================
+\appendix[Contribution Table]
+\begin{table}[h]
+\centering
+\caption{Team members and contributions}
+\label{tab:contrib}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{1.45cm}>{\raggedright\arraybackslash}p{3.65cm}}
+\toprule
+Name & ID & Role and sections \\
+\midrule
+Dawood & 692500787 & Team leader. System design, prediction engine, merging and submission. \\
+Aya Hany & 692501235 & Co-leader. Tracking and Steady Frame, Section III, results review. \\
+Abdelrahman Mahmoud Abdelmoneim & 692500819 & Web interface and server, Section IV. \\
+Yousef Mohamed & 692501301 & Experiments and figures, Section V. \\
+Nourhan Maher Mohamed & 692501178 & References manager, Related Work (Section II), IEEE formatting. \\
+Shahd Tamer Maher & 692501247 & Editor and reviewer, Introduction, Limitations, Conclusion. \\
+\bottomrule
+\end{tabular}
+\end{table}
+% Team: replace the roles above with what each member actually did.
+
+\end{document}

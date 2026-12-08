@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Behind Motion - Presentation</title>
+<link rel="icon" href="assets/logo-mark.svg">
+<style>
+:root{--accent:#007AFF;--indigo:#5856D6;--teal:#30B0C7;--amber:#FF9F0A;--green:#34C759;--ink:#1D1D1F;--ink2:#6E6E73;--ink3:#AEAEB2;--line:#E5E5EA;--soft:#F5F5F7;
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter Display","Inter","Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:#111;font-family:var(--font);-webkit-font-smoothing:antialiased;color:var(--ink)}
+.deck{display:flex;flex-direction:column;align-items:center;gap:40px;padding:40px 0}
+.slide{width:1920px;height:1080px;background:#fff;position:relative;overflow:hidden;flex:none;padding:110px 140px;display:flex;flex-direction:column}
+.slide.dark{background:#000;color:#F5F5F7}
+.ic{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.eyebrow{font-size:26px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:22px}
+h1{font-size:104px;line-height:1.02;letter-spacing:-.035em;margin:0;font-weight:700}
+h2{font-size:76px;line-height:1.06;letter-spacing:-.03em;margin:0 0 28px;font-weight:700}
+p.lead{font-size:36px;line-height:1.4;color:var(--ink2);max-width:1400px;margin:0}
+.dark p.lead{color:#98989D}
+.foot{position:absolute;left:140px;right:140px;bottom:56px;display:flex;justify-content:space-between;font-size:20px;color:var(--ink3)}
+.foot b{font-weight:600;color:var(--ink2)}
+.dark .foot{color:#636366}.dark .foot b{color:#98989D}
+.grid{display:grid;gap:28px}
+.card{background:var(--soft);border-radius:32px;padding:40px}
+.card h3{font-size:38px;letter-spacing:-.02em;margin:18px 0 10px}
+.card p{font-size:26px;line-height:1.4;color:var(--ink2);margin:0}
+.chip{display:inline-flex;align-items:center;gap:12px;padding:10px 22px;border-radius:999px;font-size:24px;font-weight:600}
+.big{font-size:150px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.unit{font-size:40px;color:var(--ink2);font-weight:600}
+.shot{border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06);width:100%}
+.dark .shot{box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08)}
+.num{font-variant-numeric:tabular-nums}
+/* cover */
+.cover{padding:0}
+.cover svg.art{position:absolute;inset:0;width:100%;height:100%}
+.cover .content{position:absolute;left:140px;top:300px}
+.cover h1{font-size:180px;letter-spacing:-.045em}
+.cover .tag{font-size:44px;color:#98989D;margin-top:26px;letter-spacing:-.01em}
+.cover .badge{display:flex;align-items:center;gap:22px;position:absolute;left:140px;top:110px}
+.cover .badge img{width:84px;height:84px;border-radius:20px}
+.cover .badge span{font-size:30px;font-weight:600;color:#F5F5F7}
+.cover .badge small{display:block;font-size:22px;color:#8E8E93;font-weight:500}
+.cover .meta{position:absolute;left:140px;bottom:96px;display:flex;gap:64px;font-size:24px;color:#8E8E93}
+.cover .meta b{display:block;color:#F5F5F7;font-size:28px;font-weight:600;margin-bottom:6px}
+@media print{body{background:#fff}.deck{padding:0;gap:0}.slide{page-break-after:always}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-fan" viewBox="0 0 24 24"><circle cx="6" cy="16" r="2.2" fill="currentColor" stroke="none"/><path d="M8 15c4-2 7-5 10-10M8 16c4-.5 8-1 12-.5M8 15.5c4-1 7-3 10-6"/></symbol>
+<symbol id="i-cone" viewBox="0 0 24 24"><path d="M4 12l16-7v14z"/><path d="M4 12h16"/></symbol>
+<symbol id="i-memory" viewBox="0 0 24 24"><path d="M3 7h4M10 7h4M17 7h4M3 12h4M10 12h4M17 12h4M3 17h4M10 17h4M17 17h4"/><path d="M5.5 6l1.5 1-1.5 1M12.5 11l1.5 1-1.5 1M19.5 16l1.5 1-1.5 1"/></symbol>
+<symbol id="i-steady" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M2 9V5a1 1 0 0 1 1-1h4M22 15v4a1 1 0 0 1-1 1h-4"/><circle cx="12" cy="12" r="2.2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.5 2.4 5-5.2"/></symbol>
+<symbol id="i-ghost" viewBox="0 0 24 24"><rect x="3" y="7" width="7" height="12" rx="2"/><rect x="14" y="5" width="7" height="12" rx="2" stroke-dasharray="2.2 2"/><path d="M10 13h4"/></symbol>
+<symbol id="i-coast" viewBox="0 0 24 24"><path d="M3 12h5M16 12h5" /><path d="M10 12h4" stroke-dasharray="1.5 1.5"/><rect x="9" y="6" width="6" height="12" rx="2" stroke-dasharray="2 2"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></symbol>
+<symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 9.5l3 2.5-3 2.5M12 15h5"/></symbol>
+</defs></svg>
+
+<div class="deck">
+
+<!-- 1 COVER -->
+<section class="slide dark cover">
+  <svg class="art" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <radialGradient id="glow" cx="72%" cy="42%" r="55%"><stop offset="0" stop-color="#0A84FF" stop-opacity=".28"/><stop offset=".55" stop-color="#5E5CE6" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+      <linearGradient id="main" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0A84FF"/><stop offset="1" stop-color="#5E5CE6"/></linearGradient>
+      <linearGradient id="cone" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0A84FF" stop-opacity=".42"/><stop offset="1" stop-color="#5E5CE6" stop-opacity="0"/></linearGradient>
+      <linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".55"/></linearGradient>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#glow)"/>
+    <!-- faint grid -->
+    <g stroke="#fff" stroke-opacity=".045">
+      <path d="M0 180H1920M0 360H1920M0 540H1920M0 720H1920M0 900H1920M240 0V1080M480 0V1080M720 0V1080M960 0V1080M1200 0V1080M1440 0V1080M1680 0V1080"/>
+    </g>
+    <!-- Echo: where it was, where it is, where it is going -->
+    <defs><linearGradient id="lead" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0A84FF"/><stop offset="1" stop-color="#5E5CE6"/></linearGradient></defs>
+    <circle cx="1030" cy="760" r="62" fill="#fff" fill-opacity=".1"/>
+    <circle cx="1170" cy="690" r="76" fill="#fff" fill-opacity=".2"/>
+    <circle cx="1325" cy="604" r="92" fill="#fff" fill-opacity=".38"/>
+    <path d="M1620 440 L1700 394" stroke="#8E8CF0" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 20"/>
+    <circle cx="1772" cy="352" r="84" fill="none" stroke="#8E8CF0" stroke-width="5" stroke-dasharray="14 12"/>
+    <circle cx="1505" cy="504" r="112" fill="url(#lead)"/>
+    <g font-family="Inter, -apple-system, sans-serif" font-size="24" font-weight="600">
+      <text x="1006" y="862" fill="#636366">was</text>
+      <text x="1478" y="654" fill="#C7C7CC">now</text>
+      <text x="1748" y="470" fill="#8E8E93">next</text>
+    </g>
+  </svg>
+  <div class="badge"><img src="assets/logo-mark.svg" alt=""><span>ECU ONLY ONE<small>Report Writing, Option B: Original Paper</small></span></div>
+  <div class="content">
+    <h1>Behind Motion</h1>
+    <div class="tag">See where things are going.</div>
+  </div>
+  <div class="meta">
+    <div><b>Self-calibrating trajectory prediction</b>for everyday video</div>
+    <div><b>Dawood</b>Team leader</div>
+    <div><b>Aya Hany</b>Co-leader</div>
+    <div><b>December 2026</b>Prototype demo</div>
+  </div>
+</section>
+
+<!-- 2 TEAM -->
+<section class="slide">
+  <div class="eyebrow">The team</div>
+  <h2>ECU ONLY ONE</h2>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:40px">
+    <div class="card"><span class="chip" style="background:#E8F1FF;color:var(--accent)">Leader</span><h3>Dawood</h3><p class="num">692500787</p><p style="margin-top:14px">System design, prediction engine, final merge</p></div>
+    <div class="card"><span class="chip" style="background:#EEEEFC;color:var(--indigo)">Co-leader</span><h3>Aya Hany</h3><p class="num">692501235</p><p style="margin-top:14px">Tracking, Steady Frame, results review</p></div>
+    <div class="card"><span class="chip" style="background:var(--line);color:var(--ink2)">Member</span><h3>Abdelrahman Mahmoud Abdelmoneim</h3><p class="num">692500819</p><p style="margin-top:14px">Web interface and server</p></div>
+    <div class="card"><span class="chip" style="background:var(--line);color:var(--ink2)">Member</span><h3>Yousef Mohamed</h3><p class="num">692501301</p><p style="margin-top:14px">Experiments and figures</p></div>
+    <div class="card"><span class="chip" style="background:var(--line);color:var(--ink2)">Member</span><h3>Nourhan Maher Mohamed</h3><p class="num">692501178</p><p style="margin-top:14px">References and IEEE formatting</p></div>
+    <div class="card"><span class="chip" style="background:var(--line);color:var(--ink2)">Member</span><h3>Shahd Tamer Maher</h3><p class="num">692501247</p><p style="margin-top:14px">Editing and final review</p></div>
+  </div>
+  <div class="foot"><b>Behind Motion</b><span>02</span></div>
+</section>
+
+<!-- 3 PROBLEM -->
+<section class="slide">
+  <div class="eyebrow">The problem</div>
+  <h2 style="max-width:1500px">Where will they be in two seconds?</h2>
+  <p class="lead">Cars, robots and cameras need to guess where people and objects are going. Today's best predictors are large neural networks that need training data, a GPU and a fixed camera, and they rarely say how sure they are.</p>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:70px">
+    <div class="card"><svg class="ic" style="color:var(--accent)"><use href="#i-cpu"/></svg><h3>Heavy</h3><p>Training and GPUs put them out of reach of small teams and normal laptops.</p></div>
+    <div class="card"><svg class="ic" style="color:var(--indigo)"><use href="#i-eye"/></svg><h3>Opaque</h3><p>One line, or 20 samples, with no reason and no confidence shown.</p></div>
+    <div class="card"><svg class="ic" style="color:var(--amber)"><use href="#i-steady"/></svg><h3>Fragile</h3><p>A handheld phone video makes camera motion look like object motion.</p></div>
+  </div>
+  <div class="foot"><b>Behind Motion</b><span>03</span></div>
+</section>
+
+<!-- 4 IDEA -->
+<section class="slide">
+  <div class="eyebrow">Our idea</div>
+  <h2>Four possible futures. Let the past decide.</h2>
+  <div style="display:grid;grid-template-columns:1.05fr 1fr;gap:70px;margin-top:30px;align-items:center;flex:1">
+    <svg viewBox="0 0 800 560" style="width:100%">
+      <rect width="800" height="560" rx="32" fill="#F5F5F7"/>
+      <path d="M110 380 C 260 330, 400 300, 700 250" stroke="#007AFF" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <path d="M110 380 C 260 330, 380 230, 520 90" stroke="#5856D6" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="3 14"/>
+      <path d="M110 380 C 200 350, 280 335, 360 326" stroke="#FF9F0A" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="3 14"/>
+      <path d="M110 380 C 280 360, 420 400, 690 470" stroke="#30B0C7" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="3 14"/>
+      <circle cx="40" cy="410" r="7" fill="#AEAEB2"/><circle cx="72" cy="397" r="9" fill="#8E8E93"/>
+      <circle cx="110" cy="380" r="18" fill="#1D1D1F"/>
+      <g font-family="Inter,-apple-system,sans-serif" font-size="26" font-weight="600">
+        <text x="560" y="222" fill="#007AFF">Straight 47%</text>
+        <text x="540" y="96" fill="#5856D6">Turning 22%</text>
+        <text x="170" y="450" fill="#C77700">Slowing 10%</text>
+        <text x="560" y="510" fill="#1E8FA3">Memory 21%</text>
+      </g>
+    </svg>
+    <div>
+      <p class="lead" style="font-size:34px">Each object gets four simple motion models: <b style="color:var(--accent)">straight</b>, <b style="color:var(--indigo)">turning</b>, <b style="color:#C77700">slowing</b> and <b style="color:#1E8FA3">following the crowd</b>.</p>
+      <p class="lead" style="font-size:34px;margin-top:34px"><b style="color:var(--ink)">Self back-test.</b> We hide the last second, ask every model to predict it, and score the misses. Good recent predictors get high probability.</p>
+      <p class="lead" style="font-size:34px;margin-top:34px">No training. No GPU. 0.66 ms per prediction.</p>
+    </div>
+  </div>
+  <div class="foot"><b>Behind Motion</b><span>04</span></div>
+</section>
+
+<!-- 5 FEATURES -->
+<section class="slide">
+  <div class="eyebrow">What it does</div>
+  <h2>Seven features, one pipeline.</h2>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:30px">
+    <div class="card"><svg class="ic" style="color:var(--accent)"><use href="#i-fan"/></svg><h3>Intent Fan</h3><p>All four futures, each with its probability.</p></div>
+    <div class="card"><svg class="ic" style="color:var(--accent)"><use href="#i-cone"/></svg><h3>Confidence Cone</h3><p>A region that widens with time and with doubt.</p></div>
+    <div class="card"><svg class="ic" style="color:var(--teal)"><use href="#i-memory"/></svg><h3>Motion Memory</h3><p>Learns where things usually go in this scene, as it watches.</p></div>
+    <div class="card"><svg class="ic" style="color:var(--indigo)"><use href="#i-steady"/></svg><h3>Steady Frame</h3><p>Removes camera pan and shake before predicting.</p></div>
+    <div class="card"><svg class="ic" style="color:var(--green)"><use href="#i-check"/></svg><h3>Truth Check</h3><p>Grades every forecast one second later, live.</p></div>
+    <div class="card"><svg class="ic" style="color:var(--amber)"><use href="#i-coast"/></svg><h3>Occlusion Coasting</h3><p>Keeps following a person who is hidden or crossing others.</p></div>
+    <div class="card"><svg class="ic" style="color:var(--indigo)"><use href="#i-ghost"/></svg><h3>Future Ghost</h3><p>Shows the box where the object will be.</p></div>
+    <div class="card" style="background:#000;color:#F5F5F7"><svg class="ic" style="color:#0A84FF"><use href="#i-eye"/></svg><h3>Plain words</h3><p style="color:#98989D">"Turning left", "Slowing down", "Standing still".</p></div>
+  </div>
+  <div class="foot"><b>Behind Motion</b><span>05</span></div>
+</section>
+
+<!-- 6 ARCHITECTURE -->
+<section class="slide">
+  <div class="eyebrow">System design</div>
+  <h2>From pixels to probable paths.</h2>
+  <div style="flex:1;display:flex;align-items:center"><img src="assets/fig_architecture.png" style="width:100%"></div>
+  <p class="lead" style="font-size:28px">Python, NumPy, OpenCV (MOG2, CSRT, Lucas-Kanade, RANSAC) and Flask. Front end in plain HTML, CSS and JavaScript.</p>
+  <div class="foot"><b>Behind Motion</b><span>06</span></div>
+</section>
+
+<!-- 7 INTERFACE LIGHT -->
+<section class="slide" style="padding-bottom:70px">
+  <div class="eyebrow">The interface</div>
+  <h2>Open a video. Press Analyze.</h2>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;min-height:0"><img class="shot" src="assets/interface-light.png" style="width:auto;max-height:740px"></div>
+  <div class="foot"><b>Behind Motion</b><span>07</span></div>
+</section>
+
+<!-- 8 INTERFACE DARK -->
+<section class="slide dark" style="padding-bottom:70px">
+  <div class="eyebrow" style="color:#0A84FF">Dark mode</div>
+  <h2>Black and grays. Nothing else.</h2>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;min-height:0"><img class="shot" src="assets/interface-dark.png" style="width:auto;max-height:740px"></div>
+  <div class="foot"><b>Behind Motion</b><span>08</span></div>
+</section>
+
+<!-- 9 RESULTS BENCHMARK -->
+<section class="slide">
+  <div class="eyebrow">Results: ETH/UCY benchmark</div>
+  <h2>Matches the hardest simple baseline.</h2>
+  <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:70px;margin-top:20px;align-items:center;flex:1">
+    <div>
+      <div class="big num">0.525<span class="unit"> m ADE</span></div>
+      <p class="lead" style="font-size:30px;margin-top:16px">vs 0.534 m for constant velocity, over 34,161 test windows. FDE 1.13 m vs 1.15 m.</p>
+      <div style="display:flex;gap:60px;margin-top:56px">
+        <div><div class="num" style="font-size:72px;font-weight:700;letter-spacing:-.03em;color:var(--accent);white-space:nowrap">62&ndash;66%</div><p style="font-size:24px;color:var(--ink2);margin:6px 0 0">inside the cone at every horizon</p></div>
+        <div><div class="num" style="font-size:72px;font-weight:700;letter-spacing:-.03em">0.378</div><p style="font-size:24px;color:var(--ink2);margin:6px 0 0">m ADE if the best of the 4 futures is picked</p></div>
+      </div>
+    </div>
+    <div><img src="assets/fig_ethucy.png" style="width:100%"></div>
+  </div>
+  <div class="foot"><b>Behind Motion</b><span>09</span></div>
+</section>
+
+<!-- 10 RESULTS VIDEO -->
+<section class="slide">
+  <div class="eyebrow">Results: real video</div>
+  <h2>Real tracks, real cameras.</h2>
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:60px;margin-top:20px;flex:1">
+    <div>
+      <img src="assets/fig_overlay.jpg" style="width:100%;border-radius:24px">
+      <div style="display:flex;gap:50px;margin-top:36px;align-items:baseline">
+        <div><div class="num" style="font-size:88px;font-weight:700;letter-spacing:-.03em;color:var(--accent)">26.1<span class="unit"> px</span></div><p style="font-size:24px;color:var(--ink2);margin:4px 0 0">Behind Motion, 1 s ahead</p></div>
+        <div><div class="num" style="font-size:88px;font-weight:700;letter-spacing:-.03em;color:var(--ink3)">33.7<span class="unit"> px</span></div><p style="font-size:24px;color:var(--ink2);margin:4px 0 0">constant velocity</p></div>
+      </div>
+    </div>
+    <div>
+      <img src="assets/fig_steady.png" style="width:100%">
+      <p class="lead" style="font-size:28px;margin-top:24px">With a panning, shaking camera, Steady Frame cuts the error from 45.1 to 24.3 px, the same as a fixed camera.</p>
+    </div>
+  </div>
+  <div class="foot"><b>Behind Motion</b><span>10</span></div>
+</section>
+
+<!-- 11 LIMITS -->
+<section class="slide">
+  <div class="eyebrow">Being honest</div>
+  <h2>What it cannot do yet.</h2>
+  <div class="grid" style="grid-template-columns:repeat(2,1fr);margin-top:30px">
+    <div class="card"><svg class="ic" style="color:var(--amber)"><use href="#i-alert"/></svg><h3>No social reasoning</h3><p>People avoiding each other is not modelled, so dense groups (ZARA scenes) are harder.</p></div>
+    <div class="card"><svg class="ic" style="color:var(--amber)"><use href="#i-alert"/></svg><h3>Crowded crossings</h3><p>The tracker can still swap people in dense crowds. Coasting reduces this but does not remove it.</p></div>
+    <div class="card"><svg class="ic" style="color:var(--amber)"><use href="#i-alert"/></svg><h3>Pixels, not metres</h3><p>Perspective makes far objects look slow. A ground-plane calibration would fix this.</p></div>
+    <div class="card"><svg class="ic" style="color:var(--accent)"><use href="#i-fan"/></svg><h3>Next: a smarter selector</h3><p>The best of four futures is 28% better than our pick. A small learned selector could close that gap.</p></div>
+  </div>
+  <div class="foot"><b>Behind Motion</b><span>11</span></div>
+</section>
+
+<!-- 12 RUN IT -->
+<section class="slide dark">
+  <div class="eyebrow" style="color:#0A84FF">Try it</div>
+  <h2>Runs on any computer.</h2>
+  <div style="background:#1C1C1E;border-radius:28px;padding:56px 64px;margin-top:30px;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:38px;line-height:1.7;color:#F5F5F7">
+    <div><span style="color:#636366">$</span> pip install -r requirements.txt</div>
+    <div><span style="color:#636366">$</span> python run.py</div>
+    <div style="color:#98989D;font-size:30px;margin-top:20px">Opens http://127.0.0.1:5000. Choose a video, pick "All moving objects" or draw boxes, press Analyze.</div>
+  </div>
+  <div style="display:flex;gap:70px;margin-top:70px;font-size:30px;color:#98989D">
+    <div><b style="display:block;font-size:60px;color:#F5F5F7;letter-spacing:-.03em">49 fps</b>whole pipeline on a 2-core CPU</div>
+    <div><b style="display:block;font-size:60px;color:#F5F5F7;letter-spacing:-.03em">0 GPUs</b>and no training</div>
+    <div><b style="display:block;font-size:60px;color:#F5F5F7;letter-spacing:-.03em">MIT</b>open source</div>
+  </div>
+  <div class="foot"><b>Behind Motion</b><span>12</span></div>
+</section>
+
+<!-- 13 THANK YOU -->
+<section class="slide dark cover">
+  <svg class="art" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+    <defs><radialGradient id="g2" cx="50%" cy="46%" r="50%"><stop offset="0" stop-color="#0A84FF" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <linearGradient id="m2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0A84FF"/><stop offset="1" stop-color="#5E5CE6"/></linearGradient></defs>
+    <rect width="1920" height="1080" fill="url(#g2)"/>
+    <g transform="translate(960 420) scale(2.6) translate(-102 -100)">
+      <circle cx="54" cy="100" r="24" fill="#fff" fill-opacity=".12"/>
+      <circle cx="80" cy="100" r="27" fill="#fff" fill-opacity=".24"/>
+      <circle cx="108" cy="100" r="30" fill="#fff" fill-opacity=".46"/>
+      <circle cx="140" cy="100" r="34" fill="url(#m2)"/>
+    </g>
+  </svg>
+  <div style="position:absolute;left:0;right:0;top:700px;text-align:center">
+    <h1 style="font-size:130px">Thank you.</h1>
+    <div style="font-size:40px;color:#98989D;margin-top:24px">Questions, and a live demo.</div>
+  </div>
+  <div class="meta" style="left:0;right:0;justify-content:center;bottom:70px"><div>ECU ONLY ONE &nbsp;&nbsp; Dawood &nbsp;&middot;&nbsp; Aya Hany &nbsp;&middot;&nbsp; Abdelrahman Mahmoud Abdelmoneim &nbsp;&middot;&nbsp; Yousef Mohamed &nbsp;&middot;&nbsp; Nourhan Maher Mohamed &nbsp;&middot;&nbsp; Shahd Tamer Maher</div></div>
+</section>
+
+</div>
+<script>
+// presenter mode: press F for full screen, arrows / space to move
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  let i = 0, presenting = false;
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    slides.forEach((el, k) => {
+      if (presenting) {
+        el.style.position = 'fixed'; el.style.left = (innerWidth - 1920 * s) / 2 + 'px'; el.style.top = (innerHeight - 1080 * s) / 2 + 'px';
+        el.style.transformOrigin = '0 0'; el.style.transform = `scale(${s})`; el.style.display = k === i ? 'flex' : 'none';
+      } else {
+        const w = Math.min(1, (innerWidth - 80) / 1920);
+        el.style.position = ''; el.style.transform = `scale(${w})`; el.style.transformOrigin = 'top center';
+        el.style.marginBottom = `${-1080 * (1 - w)}px`; el.style.display = 'flex';
+      }
+    });
+    document.body.style.overflow = presenting ? 'hidden' : '';
+  }
+  addEventListener('keydown', (e) => {
+    if (e.key === 'f' || e.key === 'F') { presenting = !presenting; if (presenting && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); fit(); }
+    if (!presenting) return;
+    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown'].includes(e.key)) { i = Math.min(slides.length - 1, i + 1); fit(); }
+    if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { i = Math.max(0, i - 1); fit(); }
+    if (e.key === 'Escape') { presenting = false; fit(); }
+  });
+  addEventListener('resize', fit);
+  if (!matchMedia('print').matches && !navigator.webdriver) fit();
+})();
+</script>
+</body>
+</html>

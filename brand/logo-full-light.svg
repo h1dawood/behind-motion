@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Behind Motion">
+<rect width="1200" height="300" fill="#FFFFFF"/>
+<g transform="translate(40 30) scale(1.6) translate(0 -6)"><defs><linearGradient id="eglight" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0A84FF"/><stop offset="1" stop-color="#5E5CE6"/></linearGradient></defs>
+<circle cx="54" cy="100" r="24" fill="#1D1D1F" fill-opacity=".12"/>
+<circle cx="80" cy="100" r="27" fill="#1D1D1F" fill-opacity=".24"/>
+<circle cx="108" cy="100" r="30" fill="#1D1D1F" fill-opacity=".46"/>
+<circle cx="140" cy="100" r="34" fill="url(#eglight)"/></g>
+<text x="350" y="168" font-family="-apple-system, 'SF Pro Display', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="96" font-weight="700" letter-spacing="-3" fill="#1D1D1F">Behind Motion</text>
+<text x="354" y="222" font-family="-apple-system, 'SF Pro Text', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="500" letter-spacing="0.5" fill="#86868B">See where things are going.</text>
+</svg>

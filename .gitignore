@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+runs/
+*.mp4
+!docs/**/*.mp4
+.pytest_cache/
+.DS_Store
+docs/paper/*.aux
+docs/paper/*.log
+docs/paper/*.out
+evaluation/results/vtest_result.json

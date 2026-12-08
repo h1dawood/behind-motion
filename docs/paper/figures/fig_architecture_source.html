@@ -1,0 +1,32 @@
+<html><head><style>
+body{margin:0;font-family:Inter,sans-serif;background:#fff;color:#1D1D1F}
+.wrap{width:1400px;padding:30px;box-sizing:border-box}
+.row{display:flex;align-items:stretch;gap:0}
+.box{flex:1;border:2px solid #E5E5EA;border-radius:18px;padding:16px 18px;background:#fff}
+.box h3{margin:0 0 6px;font-size:22px;letter-spacing:-.01em}
+.box p{margin:0;font-size:16px;color:#6E6E73;line-height:1.35}
+.k{display:inline-block;font-size:13px;font-weight:600;color:#007AFF;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.arrow{width:46px;display:flex;align-items:center;justify-content:center}
+.arrow svg{width:40px}
+.core{border-color:#007AFF;background:#F2F7FF}
+.down{display:flex;justify-content:flex-end;padding-right:225px;height:46px}
+.hyps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.h{border-radius:10px;padding:8px;font-size:15px;font-weight:600;text-align:center;color:#fff}
+</style></head><body><div class="wrap">
+<div class="row">
+ <div class="box"><span class="k">1 Input</span><h3>Video frames</h3><p>Any file OpenCV can read. Resized to 960 px wide at most.</p></div>
+ <div class="arrow"><svg viewBox="0 0 40 20"><path d="M2 10h32M26 3l8 7-8 7" fill="none" stroke="#AEAEB2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <div class="box"><span class="k">2 Steady Frame</span><h3>Camera motion</h3><p>Background corners, LK optical flow, RANSAC similarity transform. History is moved into the current frame.</p></div>
+ <div class="arrow"><svg viewBox="0 0 40 20"><path d="M2 10h32M26 3l8 7-8 7" fill="none" stroke="#AEAEB2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <div class="box"><span class="k">3 Tracking</span><h3>Find and follow</h3><p>Auto: MOG2 background subtraction + IoU matching. Select: CSRT with Occlusion Coasting.</p></div>
+</div>
+<div class="down"><svg viewBox="0 0 20 46" width="20"><path d="M10 2v34M3 28l7 8 7-8" fill="none" stroke="#AEAEB2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="row">
+ <div class="box"><span class="k">6 Output</span><h3>Web interface + JSON</h3><p>Prediction line, Intent Fan, Confidence Cone, Future Ghost, Motion Memory map, video export.</p></div>
+ <div class="arrow"><svg viewBox="0 0 40 20"><path d="M38 10H6M14 3L6 10l8 7" fill="none" stroke="#AEAEB2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <div class="box"><span class="k">5 Truth Check</span><h3>Self-evaluation</h3><p>Every prediction is scored 1 s later against where the object really went.</p></div>
+ <div class="arrow"><svg viewBox="0 0 40 20"><path d="M38 10H6M14 3L6 10l8 7" fill="none" stroke="#AEAEB2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <div class="box core" style="flex:1.6"><span class="k">4 Prediction engine</span><h3>Multi-hypothesis fusion</h3>
+ <div class="hyps"><div class="h" style="background:#007AFF">Straight</div><div class="h" style="background:#5856D6">Turning</div><div class="h" style="background:#C77700">Slowing</div><div class="h" style="background:#1E8FA3">Memory</div></div>
+ <p style="margin-top:10px">Self back-test gives probabilities. Weighted fusion gives one path; spread + back-test error give the cone.</p></div>
+</div></div></body></html>

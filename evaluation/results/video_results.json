@@ -1,0 +1,64 @@
+{
+  "static_camera_pipeline": {
+    "with_memory": {
+      "processed_frames": 795,
+      "seconds": 16.16,
+      "fps_processing": 49.2,
+      "ms_per_prediction": 1.042,
+      "predictions": 3479,
+      "camera_motion_px_mean": 0.0,
+      "truth_check": {
+        "horizon_s": 1.0,
+        "checks": 2989,
+        "inside_cone": 0.553,
+        "mean_error_px": 26.09,
+        "cv_mean_error_px": 33.73,
+        "objects": 33
+      }
+    },
+    "without_memory": {
+      "processed_frames": 795,
+      "seconds": 14.98,
+      "fps_processing": 53.1,
+      "ms_per_prediction": 0.63,
+      "predictions": 3479,
+      "camera_motion_px_mean": 0.0,
+      "truth_check": {
+        "horizon_s": 1.0,
+        "checks": 2989,
+        "inside_cone": 0.554,
+        "mean_error_px": 25.95,
+        "cv_mean_error_px": 33.73,
+        "objects": 33
+      }
+    }
+  },
+  "moving_camera": {
+    "no_compensation": {
+      "1s": 45.06,
+      "2s": 88.07
+    },
+    "steady_frame": {
+      "1s": 24.27,
+      "2s": 52.78
+    },
+    "static_camera": {
+      "1s": 24.31,
+      "2s": 52.9
+    },
+    "samples": {
+      "1s": 2555,
+      "2s": 2351
+    },
+    "camera_estimate_error_px_per_frame": 0.03,
+    "true_camera_motion_px_per_frame": 4.503
+  },
+  "tracks_used": 26,
+  "video": "OpenCV samples/data/vtest.avi",
+  "frames": 795,
+  "fps": 10.0,
+  "resolution": [
+    768,
+    576
+  ]
+}
